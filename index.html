@@ -113,7 +113,7 @@ const SUPABASE_KEY="sb_publishable_zEgepVwsaTrL79xqVuKsRg_WY0nZ4vo";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const ROOMS=["پریچهر","پریدخت","شازده","شاهدخت","گلرخ و گلدان","ترنج","شاه‌نشین","آینه","دلکش و دلربا","دنج"];
 let me=null,items=[],moves=[],cons=[],take={},consTake={};
-const STAFF=["بهنام","سامان","محسن","پوریا","آیدا","سپیده","خانم روستا","آقا حسین","مدیریت"];
+const STAFF=["بهنام","سامان","محسن","پوریا","آیدا","سپیده","خانم روستا","مدیریت"];
 function fa(n){return Number(n).toLocaleString("fa-IR");}
 function parseNum(v){const d=String(v).replace(/[۰-۹]/g,c=>"۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[^0-9]/g,"");return d?parseInt(d,10):NaN;}
 function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",3200);}
