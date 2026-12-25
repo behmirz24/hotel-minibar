@@ -89,14 +89,6 @@ footer img{width:26px;opacity:.55;display:block;margin:0 auto 4px;filter:invert(
 </div>
 <h2 style="margin-top:18px">حساب این ماه</h2>
 <div id="cons-report"></div>
-<div id="price-box">
-<h2 style="margin-top:18px">قیمت قلم‌ها (تومان)</h2>
-<label>قلم</label>
-<select id="price-item"></select>
-<label>قیمت</label>
-<input id="price-val" inputmode="numeric" placeholder="مثلاً ۵۰۰۰۰">
-<button class="btn ghost" onclick="savePrice()">ثبت قیمت</button>
-</div>
 </section>
 
 <section id="p-hist" class="card" style="display:none">
@@ -136,7 +128,6 @@ async function load(){
  document.getElementById("who").textContent=me.display_name+" ("+roleFa+")";
  if(me.role==="viewer"){document.getElementById("t-take").style.display="none";document.getElementById("cons-form").style.display="none";tab("stock");}
  document.getElementById("admin-box").style.display=me.role==="admin"?"block":"none";
- document.getElementById("price-box").style.display=me.role==="admin"?"block":"none";
  await refresh();
 }
 async function refresh(){
@@ -159,14 +150,13 @@ function render(){
   <div class="row"><div class="name">${i.name}</div><div class="${i.quantity<=i.low_threshold?"low":""}"><b>${fa(i.quantity)}</b> ${i.unit}${i.quantity<=i.low_threshold?" ⚠️":""}</div></div>`).join("");
  const kindFa={take:"برداشت",in:"ورود کالا",return:"برگشت",adjust:"اصلاح موجودی"};
  document.getElementById("cons-person").innerHTML=STAFF.map(x=>`<option>${x}</option>`).join("");
- document.getElementById("price-item").innerHTML=items.map(i=>`<option value="${i.id}">${i.name} — ${fa(i.price||0)} تومان</option>`).join("");
  document.getElementById("cons-list").innerHTML=items.map(i=>`
-  <div class="row"><div><div class="name">${i.name}</div><div class="stock">موجودی: ${fa(i.quantity)} ${i.unit} · قیمت: ${fa(i.price||0)} تومان</div></div>
+  <div class="row"><div><div class="name">${i.name}</div><div class="stock">موجودی: ${fa(i.quantity)} ${i.unit}</div></div>
   <div class="qty"><button onclick="chgCons(${i.id},1)">+</button><b>${fa(consTake[i.id]||0)}</b><button onclick="chgCons(${i.id},-1)">−</button></div></div>`).join("");
  const now=new Date();const monthCons=cons.filter(c=>{const d=new Date(c.created_at);return d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth();});
- const byPerson={};monthCons.forEach(c=>{byPerson[c.person]=byPerson[c.person]||{total:0,unpaid:0};const amt=c.qty*c.unit_price;byPerson[c.person].total+=amt;if(!c.paid)byPerson[c.person].unpaid+=amt;});
+ const byPerson={};monthCons.forEach(c=>{byPerson[c.person]=byPerson[c.person]||{};const nm=c.items?c.items.name:"";byPerson[c.person][nm]=(byPerson[c.person][nm]||0)+c.qty;});
  document.getElementById("cons-report").innerHTML=Object.keys(byPerson).length?Object.entries(byPerson).map(([person,v])=>`
-  <div class="row"><div class="name">${person}</div><div>جمع ماه: <b>${fa(v.total)}</b> تومان${v.unpaid>0?` · پرداخت‌نشده: <b class="low">${fa(v.unpaid)}</b>`:" · تسویه‌شده ✅"}${me&&me.role==="admin"&&v.unpaid>0?` <button onclick="markPaid('${person}')" style="border:1px solid var(--teal);background:#fff;color:var(--teal);border-radius:8px;padding:4px 10px;font-family:inherit;cursor:pointer">تسویه شد</button>`:""}</div></div>`).join(""):"<div class='hist'>این ماه هنوز مصرفی ثبت نشده.</div>";
+  <div class="row"><div class="name">${person}</div><div>${Object.entries(v).map(([nm,q])=>nm+" × "+fa(q)).join("، ")}</div></div>`).join(""):"<div class='hist'>این ماه هنوز مصرفی ثبت نشده.</div>";
  document.getElementById("hist-list").innerHTML=moves.length?moves.map(m=>`<div class="hist">${kindFa[m.kind]}: ${m.items?m.items.name:""} × ${fa(m.qty)}${m.room?" برای اتاق "+m.room:""} — ${m.person}<br><span>${new Date(m.created_at).toLocaleString("fa-IR")}</span></div>`).join(""):"<div class='hist'>هنوز چیزی ثبت نشده.</div>";
 }
 function chgCons(id,d){consTake[id]=Math.max(0,(consTake[id]||0)+d);render();}
@@ -176,18 +166,6 @@ async function submitCons(){
  const {error}=await sb.rpc("record_consumption",{p_person:document.getElementById("cons-person").value,p_lines:lines});
  if(error){toast("ثبت نشد: "+error.message);return;}
  consTake={};await refresh();toast("مصرف ثبت شد ✅");
-}
-async function savePrice(){
- const n=parseNum(document.getElementById("price-val").value);
- if(isNaN(n)){toast("قیمت رو درست وارد کن");return;}
- const {error}=await sb.rpc("set_price",{p_item_id:+document.getElementById("price-item").value,p_price:n});
- if(error){toast("ثبت نشد: "+error.message);return;}
- await refresh();toast("قیمت ثبت شد ✅");
-}
-async function markPaid(person){
- const {error}=await sb.rpc("mark_paid",{p_person:person});
- if(error){toast("نشد: "+error.message);return;}
- await refresh();toast("حساب "+person+" تسویه شد ✅");
 }
 function chg(id,d){take[id]=Math.max(0,(take[id]||0)+d);render();}
 async function submitTake(){
