@@ -125,7 +125,7 @@ async function load(){
  document.getElementById("login").style.display="none";
  document.getElementById("app").style.display="block";
  const roleFa={admin:"مدیر برنامه",staff:"ثبت برداشت",viewer:"فقط مشاهده"}[me.role];
- document.getElementById("who").textContent=me.role==="viewer"?me.display_name:me.display_name+" ("+roleFa+")";
+ document.getElementById("who").textContent=me.display_name;
  if(me.role==="viewer"){document.getElementById("t-take").style.display="none";document.getElementById("cons-form").style.display="none";tab("stock");}
  document.getElementById("admin-box").style.display=me.role==="admin"?"block":"none";
  await refresh();
