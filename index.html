@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>انبارداری مینی‌بار هتل محلاتی</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--teal:#00594F;--bg:#f4f1ea;--card:#fff;--ink:#1d2a28;--mut:#6b7a77;--warn:#b3261e;--line:#e3ded2}
 *{box-sizing:border-box}body{margin:0;font-family:Vazirmatn,Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
@@ -27,16 +28,29 @@ select,input{width:100%;padding:10px;border:1px solid var(--line);border-radius:
 .tabs{display:flex;gap:8px;margin-bottom:14px}
 .tabs button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--teal);background:#fff;color:var(--teal);font-family:inherit;font-size:14px;cursor:pointer}
 .tabs button.on{background:var(--teal);color:#fff}
-.hist{font-size:13px;padding:7px 0;border-bottom:1px dashed var(--line);color:var(--ink)}
+.hist{font-size:13px;padding:7px 0;border-bottom:1px dashed var(--line)}
 .hist span{color:var(--mut)}
 footer{text-align:center;padding:18px;color:var(--mut);font-size:12px}
 footer img{width:26px;opacity:.55;display:block;margin:0 auto 4px;filter:invert(1)}
-.toast{position:fixed;bottom:18px;right:50%;transform:translateX(50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;display:none;z-index:9}
+.toast{position:fixed;bottom:18px;right:50%;transform:translateX(50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;display:none;z-index:9;max-width:90%}
+.who{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-bottom:12px}
+.who button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 12px;font-family:inherit;cursor:pointer}
 </style>
 </head>
 <body>
 <header><h1>انبارداری مینی‌بار</h1><p>بوتیک هتل محلاتی</p></header>
 <main>
+<section id="login" class="card">
+<h2>ورود</h2>
+<label>نام کاربری</label>
+<input id="username" autocomplete="username" placeholder="behnam">
+<label>پسورد</label>
+<input id="password" type="password" autocomplete="current-password">
+<button class="btn" onclick="doLogin()">ورود</button>
+</section>
+
+<div id="app" style="display:none">
+<div class="who"><span id="who"></span><button onclick="doLogout()">خروج</button></div>
 <div class="tabs">
 <button id="t-take" class="on" onclick="tab('take')">برداشت برای اتاق</button>
 <button id="t-stock" onclick="tab('stock')">موجودی یخچال اصلی</button>
@@ -47,64 +61,99 @@ footer img{width:26px;opacity:.55;display:block;margin:0 auto 4px;filter:invert(
 <h2>برداشت از یخچال اصلی</h2>
 <label>اتاق</label>
 <select id="room"></select>
-<label>برداشت‌کننده</label>
-<select id="person"><option>سپیده</option><option>بهنام</option></select>
 <div id="take-list"></div>
-<button class="btn" onclick="submitTake()">ثبت برداشت</button>
+<button class="btn" id="take-btn" onclick="submitTake()">ثبت برداشت</button>
 </section>
 
 <section id="p-stock" class="card" style="display:none">
 <h2>موجودی یخچال اصلی</h2>
 <div id="stock-list"></div>
+<div id="admin-box">
 <label>ورود کالا / اصلاح موجودی: قلم</label>
 <select id="adj-item"></select>
 <label>تعداد (فارسی یا انگلیسی)</label>
 <input id="adj-qty" inputmode="numeric" placeholder="مثلاً ۴۸">
 <button class="btn" onclick="addStock()">ثبت ورود کالا</button>
 <button class="btn ghost" onclick="setStock()">اصلاح به شمارش واقعی</button>
+</div>
 </section>
 
 <section id="p-hist" class="card" style="display:none">
 <h2>تاریخچه</h2>
 <div id="hist-list"></div>
 </section>
+</div>
 </main>
 <footer><img src="logo.png" alt=""><div>مینی‌بار هتل محلاتی</div></footer>
 <div class="toast" id="toast"></div>
 <script>
+const SUPABASE_URL="https://njhrduqynoooyagxlxjb.supabase.co";
+const SUPABASE_KEY="sb_publishable_zEgepVwsaTrL79xqVuKsRg_WY0nZ4vo";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const ROOMS=["پریچهر","پریدخت","شازده","شاهدخت","گلرخ و گلدان","ترنج","شاه‌نشین","آینه","دلکش و دلربا","دنج"];
-const SEED=[["منتوس کندی","عدد",5],["وی‌نات","قوطی",5],["آبجو","قوطی",5],["کیکس مکس","قوطی",5],["ام‌اندام","عدد",5],["اسنیکرز","عدد",5],["هوبی","عدد",5],["ویفر ساندو","عدد",5],["پسته مزمز","بسته",5],["بادام مزمز","بسته",5],["اوریو","بسته",5],["پاستیل ب‌ب‌تو","بسته",5],["آب","بطری",10]];
-let S=JSON.parse(localStorage.getItem("minibar-v1")||"null");
-if(!S){S={items:SEED.map((x,i)=>({id:i+1,name:x[0],unit:x[1],low:x[2],qty:0})),moves:[]};}
-let take={};
-function save(){localStorage.setItem("minibar-v1",JSON.stringify(S));}
+let me=null,items=[],moves=[],take={};
 function fa(n){return Number(n).toLocaleString("fa-IR");}
 function parseNum(v){const d=String(v).replace(/[۰-۹]/g,c=>"۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[^0-9]/g,"");return d?parseInt(d,10):NaN;}
-function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",2600);}
-function tab(x){["take","stock","hist"].forEach(k=>{document.getElementById("p-"+k).style.display=k===x?"block":"none";document.getElementById("t-"+k).classList.toggle("on",k===x);});render();}
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",3200);}
+async function doLogin(){
+ const u=document.getElementById("username").value.trim().toLowerCase();
+ const p=document.getElementById("password").value;
+ const {error}=await sb.auth.signInWithPassword({email:u+"@hotel-minibar.local",password:p});
+ if(error){toast("نام کاربری یا پسورد درست نیست");return;}
+ await load();
+}
+async function doLogout(){await sb.auth.signOut();location.reload();}
+async function load(){
+ const {data:{user}}=await sb.auth.getUser();
+ if(!user)return;
+ const {data:prof}=await sb.from("profiles").select("*").eq("id",user.id).single();
+ me=prof;
+ document.getElementById("login").style.display="none";
+ document.getElementById("app").style.display="block";
+ const roleFa={admin:"مدیر برنامه",staff:"ثبت برداشت",viewer:"فقط مشاهده"}[me.role];
+ document.getElementById("who").textContent=me.display_name+" ("+roleFa+")";
+ if(me.role==="viewer"){document.getElementById("t-take").style.display="none";tab("stock");}
+ document.getElementById("admin-box").style.display=me.role==="admin"?"block":"none";
+ await refresh();
+}
+async function refresh(){
+ const a=await sb.from("items").select("*").eq("archived",false).order("id");
+ items=a.data||[];
+ const b=await sb.from("movements").select("*,items(name)").order("id",{ascending:false}).limit(100);
+ moves=b.data||[];
+ render();
+}
+function tab(x){["take","stock","hist"].forEach(k=>{document.getElementById("p-"+k).style.display=k===x?"block":"none";document.getElementById("t-"+k).classList.toggle("on",k===x);});}
 function render(){
  document.getElementById("room").innerHTML=ROOMS.map(r=>`<option>${r}</option>`).join("");
- document.getElementById("adj-item").innerHTML=S.items.map(i=>`<option value="${i.id}">${i.name}</option>`).join("");
- document.getElementById("take-list").innerHTML=S.items.map(i=>`
-  <div class="row"><div><div class="name">${i.name}</div><div class="stock ${i.qty<=i.low?"low":""}">موجودی: ${fa(i.qty)} ${i.unit}</div></div>
+ document.getElementById("adj-item").innerHTML=items.map(i=>`<option value="${i.id}">${i.name}</option>`).join("");
+ document.getElementById("take-list").innerHTML=items.map(i=>`
+  <div class="row"><div><div class="name">${i.name}</div><div class="stock ${i.quantity<=i.low_threshold?"low":""}">موجودی: ${fa(i.quantity)} ${i.unit}</div></div>
   <div class="qty"><button onclick="chg(${i.id},1)">+</button><b>${fa(take[i.id]||0)}</b><button onclick="chg(${i.id},-1)">−</button></div></div>`).join("");
- document.getElementById("stock-list").innerHTML=S.items.map(i=>`
-  <div class="row"><div class="name">${i.name}</div><div class="${i.qty<=i.low?"low":""}"><b>${fa(i.qty)}</b> ${i.unit}${i.qty<=i.low?" ⚠️":""}</div></div>`).join("");
- document.getElementById("hist-list").innerHTML=S.moves.length?S.moves.slice().reverse().map(m=>`<div class="hist">${m.text}<br><span>${m.when}</span></div>`).join(""):"<div class='hist'>هنوز چیزی ثبت نشده.</div>";
+ document.getElementById("stock-list").innerHTML=items.map(i=>`
+  <div class="row"><div class="name">${i.name}</div><div class="${i.quantity<=i.low_threshold?"low":""}"><b>${fa(i.quantity)}</b> ${i.unit}${i.quantity<=i.low_threshold?" ⚠️":""}</div></div>`).join("");
+ const kindFa={take:"برداشت",in:"ورود کالا",return:"برگشت",adjust:"اصلاح موجودی"};
+ document.getElementById("hist-list").innerHTML=moves.length?moves.map(m=>`<div class="hist">${kindFa[m.kind]}: ${m.items?m.items.name:""} × ${fa(m.qty)}${m.room?" برای اتاق "+m.room:""} — ${m.person}<br><span>${new Date(m.created_at).toLocaleString("fa-IR")}</span></div>`).join(""):"<div class='hist'>هنوز چیزی ثبت نشده.</div>";
 }
 function chg(id,d){take[id]=Math.max(0,(take[id]||0)+d);render();}
-function log(text){S.moves.push({text,when:new Date().toLocaleString("fa-IR")});}
-function submitTake(){
- const room=document.getElementById("room").value,person=document.getElementById("person").value;
- const chosen=S.items.filter(i=>(take[i.id]||0)>0);
- if(!chosen.length){toast("اول تعدادها رو انتخاب کن");return;}
- chosen.forEach(i=>{i.qty-=take[i.id];log(`${person} برای اتاق ${room}: ${i.name} × ${fa(take[i.id])}`);});
- take={};save();render();toast("برداشت ثبت شد ✅");
+async function submitTake(){
+ const lines=items.filter(i=>(take[i.id]||0)>0).map(i=>({item_id:i.id,qty:take[i.id]}));
+ if(!lines.length){toast("اول تعدادها رو انتخاب کن");return;}
+ const {error}=await sb.rpc("record_take",{p_room:document.getElementById("room").value,p_lines:lines});
+ if(error){toast("ثبت نشد: "+error.message);return;}
+ take={};await refresh();toast("برداشت ثبت شد ✅");
 }
-function adj(){const id=+document.getElementById("adj-item").value;const n=parseNum(document.getElementById("adj-qty").value);return{item:S.items.find(i=>i.id===id),n};}
-function addStock(){const{item,n}=adj();if(isNaN(n)){toast("تعداد رو درست وارد کن");return;}item.qty+=n;log(`ورود کالا: ${item.name} × ${fa(n)}`);save();render();toast("ورود کالا ثبت شد ✅");}
-function setStock(){const{item,n}=adj();if(isNaN(n)){toast("تعداد رو درست وارد کن");return;}item.qty=n;log(`اصلاح موجودی ${item.name} به ${fa(n)}`);save();render();toast("موجودی اصلاح شد ✅");}
-save();render();
+async function stock(kind){
+ const id=+document.getElementById("adj-item").value;
+ const n=parseNum(document.getElementById("adj-qty").value);
+ if(isNaN(n)){toast("تعداد رو درست وارد کن");return;}
+ const {error}=await sb.rpc("record_stock",{p_item_id:id,p_kind:kind,p_qty:n});
+ if(error){toast("ثبت نشد: "+error.message);return;}
+ await refresh();toast("ثبت شد ✅");
+}
+function addStock(){stock("in");}
+function setStock(){stock("adjust");}
+load();
 </script>
 </body>
 </html>
