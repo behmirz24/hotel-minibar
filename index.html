@@ -160,7 +160,7 @@ function render(){
  const byPerson={};monthCons.forEach(c=>{byPerson[c.person]=byPerson[c.person]||{};const nm=c.items?c.items.name:"";byPerson[c.person][nm]=(byPerson[c.person][nm]||0)+c.qty;});
  document.getElementById("cons-report").innerHTML=Object.keys(byPerson).length?Object.entries(byPerson).map(([person,v])=>`
   <div class="row"><div class="name">${person}</div><div>${Object.entries(v).map(([nm,q])=>nm+" × "+fa(q)).join("، ")}</div></div>`).join(""):"<div class='hist'>این ماه هنوز مصرفی ثبت نشده.</div>";
- document.getElementById("hist-list").innerHTML=moves.length?moves.map(m=>`<div class="hist">${kindFa[m.kind]}: ${m.items?m.items.name:""} × ${fa(m.qty)}${m.room?" برای اتاق "+m.room:""} — ${m.person}<br><span>${new Date(m.created_at).toLocaleString("fa-IR")}</span></div>`).join(""):"<div class='hist'>هنوز چیزی ثبت نشده.</div>";
+ document.getElementById("hist-list").innerHTML=moves.length?moves.map(m=>`<div class="hist">${kindFa[m.kind]}: ${m.items?m.items.name:""} × ${fa(m.qty)}${m.room?" برای اتاق "+m.room:""} — ${m.person}${me&&me.role==="admin"?` <button onclick="delMove(${m.id})" style="border:1px solid #c0392b;background:#fff;color:#c0392b;border-radius:8px;padding:2px 10px;font-family:inherit;cursor:pointer">پاک کن</button>`:""}<br><span>${new Date(m.created_at).toLocaleString("fa-IR")}</span></div>`).join(""):"<div class='hist'>هنوز چیزی ثبت نشده.</div>";
 }
 function chgCons(id,d){consTake[id]=Math.max(0,(consTake[id]||0)+d);render();}
 async function submitCons(){
