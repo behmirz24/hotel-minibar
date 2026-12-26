@@ -147,10 +147,10 @@ function render(){
  document.getElementById("room").innerHTML=ROOMS.map(r=>`<option>${r}</option>`).join("");
  document.getElementById("adj-item").innerHTML=items.map(i=>`<option value="${i.id}">${i.name}</option>`).join("");
  document.getElementById("take-list").innerHTML=items.map(i=>`
-  <div class="row"><div><div class="name">${i.name}</div><div class="stock ${i.quantity<=i.low_threshold?"low":""}">موجودی: ${fa(i.quantity)} ${i.unit}</div></div>
+  <div class="row"><div><div class="name">${i.name}</div><div class="stock ${i.quantity<=3?"low":""}">موجودی: ${fa(i.quantity)} ${i.unit}</div></div>
   <div class="qty"><button onclick="chg(${i.id},1)">+</button><b>${fa(take[i.id]||0)}</b><button onclick="chg(${i.id},-1)">−</button></div></div>`).join("");
  document.getElementById("stock-list").innerHTML=items.map(i=>`
-  <div class="row"><div class="name">${i.name}</div><div class="${i.quantity<=i.low_threshold?"low":""}"><b>${fa(i.quantity)}</b> ${i.unit}${i.quantity<=i.low_threshold?" ⚠️":""}</div></div>`).join("");
+  <div class="row"><div class="name">${i.name}</div><div class="${i.quantity<=3?"low":""}"><b>${fa(i.quantity)}</b> ${i.unit}${i.quantity<=3?" ⚠️":""}</div></div>`).join("");
  const kindFa={take:"برداشت",in:"ورود کالا",return:"برگشت",adjust:"اصلاح موجودی"};
  document.getElementById("cons-person").innerHTML=STAFF.map(x=>`<option>${x}</option>`).join("");
  document.getElementById("cons-list").innerHTML=items.map(i=>`
