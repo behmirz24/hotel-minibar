@@ -170,6 +170,12 @@ async function submitCons(){
  if(error){toast("ثبت نشد: "+error.message);return;}
  consTake={};await refresh();toast("مصرف ثبت شد ✅");
 }
+async function delMove(id){
+ if(!confirm("این ثبت پاک بشه و موجودی برگرده؟"))return;
+ const {error}=await sb.rpc("delete_movement",{p_id:id});
+ if(error){toast("پاک نشد: "+error.message);return;}
+ await refresh();toast("پاک شد ✅");
+}
 function chg(id,d){take[id]=Math.max(0,(take[id]||0)+d);render();}
 async function submitTake(){
  const lines=items.filter(i=>(take[i.id]||0)>0).map(i=>({item_id:i.id,qty:take[i.id]}));
