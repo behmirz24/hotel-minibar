@@ -134,7 +134,7 @@ async function load(){
 async function refresh(){
  const a=await sb.from("items").select("*").eq("archived",false).order("id");
  items=a.data||[];
- const ORDER=["منتوس کندی","وی‌نات","آبجو","کیکس مکس","ام‌اندام","اسنیکرز","کیت‌کت","کیندر کاردز","هپی هیپو","لاویوا","هوبی","ویفر ساندو","پسته مزمز","بادام مزمز","اوریو","پاستیل ب‌ب‌تو","آب"];
+ const ORDER=["منتوس کندی","منتوس آدامس","وی‌نات","آبجو","کیکس مکس","ام‌اندام","اسنیکرز","کیت‌کت","کیندر کاردز","هپی هیپو","لاویوا","هوبی","پسته مزمز","بادام مزمز","اوریو","پاستیل ب‌ب‌تو","آب"];
  items.sort((x,y)=>{const ix=ORDER.indexOf(x.name),iy=ORDER.indexOf(y.name);return (ix<0?99:ix)-(iy<0?99:iy);});
  const b=await sb.from("movements").select("*,items(name)").order("id",{ascending:false}).limit(100);
  moves=b.data||[];
