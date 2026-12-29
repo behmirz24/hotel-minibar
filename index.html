@@ -145,7 +145,7 @@ async function refresh(){
 function tab(x){["take","stock","cons","hist"].forEach(k=>{document.getElementById("p-"+k).style.display=k===x?"block":"none";document.getElementById("t-"+k).classList.toggle("on",k===x);});}
 function render(){
  document.getElementById("room").innerHTML=ROOMS.map(r=>`<option>${r}</option>`).join("");
- document.getElementById("adj-item").innerHTML=items.map(i=>`<option value="${i.id}">${i.name}</option>`).join("");
+ document.getElementById("adj-item").innerHTML='<option value="" selected>— انتخاب کن —</option>'+items.map(i=>`<option value="${i.id}">${i.name}</option>`).join("");
  document.getElementById("take-list").innerHTML=items.map(i=>`
   <div class="row"><div><div class="name">${i.name}</div><div class="stock ${i.quantity<=3?"low":""}">موجودی: ${fa(i.quantity)} ${i.unit}</div></div>
   <div class="qty"><button onclick="chg(${i.id},1)">+</button><b>${fa(take[i.id]||0)}</b><button onclick="chg(${i.id},-1)">−</button></div></div>`).join("");
@@ -187,6 +187,7 @@ async function submitTake(){
 async function stock(kind){
  const id=+document.getElementById("adj-item").value;
  const n=parseNum(document.getElementById("adj-qty").value);
+ if(!id){toast("اول قلم رو انتخاب کن");return;}
  if(isNaN(n)){toast("تعداد رو درست وارد کن");return;}
  const {error}=await sb.rpc("record_stock",{p_item_id:id,p_kind:kind,p_qty:n});
  if(error){toast("ثبت نشد: "+error.message);return;}
